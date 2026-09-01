@@ -335,9 +335,9 @@ export default function DailyRatesPage() {
         notes: editNotes || null,
       });
       setIsEditModalOpen(false);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert("Erro ao atualizar status da diária.");
+      alert(e?.message || "Erro ao atualizar status da diária.");
     }
   };
 
