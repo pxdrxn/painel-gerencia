@@ -67,7 +67,7 @@ class DailyRateRepository:
                 setattr(record, key, value)
 
         await self.db.flush()
-        await self.db.refresh(record, ["employee"])
+        await self.db.refresh(record)
         return record
 
     async def delete(self, record_id: UUID) -> None:
