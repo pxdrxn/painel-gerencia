@@ -1,8 +1,11 @@
 """Absences Repository."""
-from uuid import UUID
 from datetime import date
+from typing import Any
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database.repository import BaseRepository
 from app.modules.absences.model import Absence
 from app.modules.employees.model import Employee
@@ -21,7 +24,7 @@ class AbsenceRepository(BaseRepository[Absence]):
         result = await self.db.execute(query)
         return result.scalars().first()
 
-    async def get_all_with_employee_name(self) -> list[dict]:
+    async def get_all_with_employee_name(self) -> list[dict[str, Any]]:
         query = (
             select(
                 Absence,
@@ -31,7 +34,7 @@ class AbsenceRepository(BaseRepository[Absence]):
             .order_by(Absence.date.desc())
         )
         result = await self.db.execute(query)
-        
+
         data = []
         for absence, emp_name in result.all():
             data.append({

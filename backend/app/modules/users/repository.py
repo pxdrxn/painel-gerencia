@@ -4,7 +4,7 @@ Users Repository — Acesso a dados de usuários.
 Herda BaseRepository e adiciona queries específicas.
 """
 
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.repository import BaseRepository

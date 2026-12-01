@@ -28,8 +28,9 @@ Colunas:
 
 import uuid
 from datetime import date
+from typing import Any
 
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, JSON, Numeric, String, Text
+from sqlalchemy import JSON, Boolean, Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -98,7 +99,7 @@ class DailyRate(Base, TimestampMixin):
     notes: Mapped[str | None] = mapped_column(
         Text, nullable=True
     )
-    details_breakdown: Mapped[list] = mapped_column(
+    details_breakdown: Mapped[list[Any]] = mapped_column(
         JSON, nullable=False, default=list
     )
     created_by: Mapped[uuid.UUID | None] = mapped_column(

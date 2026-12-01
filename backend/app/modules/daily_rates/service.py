@@ -4,11 +4,12 @@ Daily Rates Service — Lógica de cálculo e regras de negócio para Diárias.
 
 from datetime import date, timedelta
 from uuid import UUID
-from sqlalchemy import and_, or_, select
+
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import NotFoundException, ValidationException
+from app.core.exceptions import NotFoundException
 from app.modules.absences.model import Absence
 from app.modules.daily_rates.model import DailyRate
 from app.modules.daily_rates.repository import DailyRateRepository
@@ -23,7 +24,6 @@ from app.modules.daily_rates.schemas import (
 from app.modules.employees.model import Employee
 from app.modules.saturday_scales.model import SaturdayScale
 from app.modules.vacations.model import Vacation
-
 
 DAY_NAMES = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 
@@ -225,7 +225,7 @@ class DailyRateService:
         )
 
     async def create_record(self, data: DailyRateCreate, created_by: UUID | None) -> DailyRateResponse:
-        employee = await self.get_employee(data.employee_id)
+        await self.get_employee(data.employee_id)
 
         dumped = data.model_dump()
         dumped["created_by"] = created_by

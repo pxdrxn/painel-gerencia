@@ -3,11 +3,11 @@ Users Schemas — Modelos de request/response.
 ===============================================
 """
 
+import re
 from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
-import re
 
 
 class UserCreate(BaseModel):

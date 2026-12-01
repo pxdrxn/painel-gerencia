@@ -12,23 +12,22 @@ from logging.config import fileConfig
 if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-from alembic import context
 from sqlalchemy import pool
-from sqlalchemy.ext.asyncio import create_async_engine
 
+from alembic import context
 from app.core.config import get_settings
 from app.database.base import Base
+from app.modules.absences.model import Absence  # noqa: F401
+from app.modules.auth.model import RevokedToken  # noqa: F401
+from app.modules.employees.model import Employee  # noqa: F401
+from app.modules.goals.model import UnitGoal  # noqa: F401
+from app.modules.production.model import MonthlyProduction  # noqa: F401
+from app.modules.saturday_scales.model import SaturdayScale  # noqa: F401
+from app.modules.units.model import Unit  # noqa: F401
 
 # Importar TODOS os models para que o Alembic detecte mudanças
 from app.modules.users.model import User  # noqa: F401
-from app.modules.employees.model import Employee  # noqa: F401
-from app.modules.units.model import Unit  # noqa: F401
 from app.modules.vacations.model import Vacation  # noqa: F401
-from app.modules.production.model import MonthlyProduction  # noqa: F401
-from app.modules.goals.model import UnitGoal  # noqa: F401
-from app.modules.auth.model import RevokedToken  # noqa: F401
-from app.modules.absences.model import Absence  # noqa: F401
-from app.modules.saturday_scales.model import SaturdayScale  # noqa: F401
 
 # Alembic Config object
 config = context.config
@@ -61,7 +60,7 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     """Rodar migrations em modo online (sync)."""
     from sqlalchemy import create_engine, text
-    
+
     # Normaliza e troca o driver para psycopg2 para a migração
     sync_url = settings.DATABASE_URL
     if sync_url.startswith("postgresql+asyncpg://"):
@@ -70,7 +69,7 @@ def run_migrations_online() -> None:
         sync_url = sync_url.replace("postgresql://", "postgresql+psycopg2://", 1)
     elif sync_url.startswith("postgres://"):
         sync_url = sync_url.replace("postgres://", "postgresql+psycopg2://", 1)
-    
+
     connectable = create_engine(
         sync_url,
         poolclass=pool.NullPool,

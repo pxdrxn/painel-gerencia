@@ -11,11 +11,13 @@ Tarefas:
 
 import logging
 from datetime import date
+
 from sqlalchemy import select
-from app.database.session import AsyncSessionLocal
-from app.modules.vacations.model import Vacation
-from app.modules.employees.model import Employee
+
 from app.background.availability import recalculate_unit_availability
+from app.database.session import AsyncSessionLocal
+from app.modules.employees.model import Employee
+from app.modules.vacations.model import Vacation
 
 logger = logging.getLogger(__name__)
 
@@ -40,25 +42,25 @@ async def process_vacation_starts() -> None:
             )
             result = await db.execute(query)
             vacations = result.scalars().all()
-            
+
             for vac in vacations:
                 vac.status = "em_andamento"
-                
+
                 emp_query = select(Employee).where(Employee.id == vac.employee_id)
                 emp_res = await db.execute(emp_query)
                 emp = emp_res.scalars().first()
                 if emp:
                     emp.status = "ferias"
-                    
+
             await db.commit()
-            
+
             for vac in vacations:
                 emp_query = select(Employee).where(Employee.id == vac.employee_id)
                 emp_res = await db.execute(emp_query)
                 emp = emp_res.scalars().first()
-                if emp:
+                if emp and emp.unit_id:
                     await recalculate_unit_availability(emp.unit_id)
-                    
+
             logger.info(f"Processed {len(vacations)} vacation starts")
         except Exception as e:
             await db.rollback()
@@ -86,25 +88,25 @@ async def process_vacation_ends() -> None:
             )
             result = await db.execute(query)
             vacations = result.scalars().all()
-            
+
             for vac in vacations:
                 vac.status = "concluida"
-                
+
                 emp_query = select(Employee).where(Employee.id == vac.employee_id)
                 emp_res = await db.execute(emp_query)
                 emp = emp_res.scalars().first()
                 if emp:
                     emp.status = "ativo"
-                    
+
             await db.commit()
-            
+
             for vac in vacations:
                 emp_query = select(Employee).where(Employee.id == vac.employee_id)
                 emp_res = await db.execute(emp_query)
                 emp = emp_res.scalars().first()
-                if emp:
+                if emp and emp.unit_id:
                     await recalculate_unit_availability(emp.unit_id)
-                    
+
             logger.info(f"Processed {len(vacations)} vacation ends")
         except Exception as e:
             await db.rollback()

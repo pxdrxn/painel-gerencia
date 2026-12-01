@@ -3,7 +3,9 @@ Daily Rates Router — Endpoints REST para Diárias.
 """
 
 from datetime import date
+from typing import Any
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +28,7 @@ async def preview_daily_rate(
     data: DailyRatePreviewRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     """Calcula e retorna a prévia dia a dia das diárias de um funcionário no período."""
     service = DailyRateService(db)
     result = await service.preview_calculation(data)
@@ -41,7 +43,7 @@ async def list_daily_rates(
     end_date: date | None = Query(None, description="Filtrar por data fim"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     """Lista o histórico de apurações de diárias."""
     service = DailyRateService(db)
     records = await service.list_records(
@@ -58,7 +60,7 @@ async def create_daily_rate(
     data: DailyRateCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_manager_role),
-) -> dict:
+) -> dict[str, Any]:
     """Salva um lançamento de diária apurada."""
     service = DailyRateService(db)
     record = await service.create_record(data, created_by=current_user.id)
@@ -73,7 +75,7 @@ async def get_daily_rate(
     record_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     """Obtém detalhes de um lançamento de diárias."""
     service = DailyRateService(db)
     record = await service.get_by_id(record_id)
@@ -86,7 +88,7 @@ async def update_daily_rate(
     data: DailyRateUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_manager_role),
-) -> dict:
+) -> dict[str, Any]:
     """Atualiza um lançamento de diárias (status, pagamento, notas)."""
     service = DailyRateService(db)
     updated = await service.update_record(record_id, data)
@@ -101,7 +103,7 @@ async def delete_daily_rate(
     record_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_manager_role),
-) -> dict:
+) -> dict[str, Any]:
     """Exclui um lançamento de diárias."""
     service = DailyRateService(db)
     await service.delete_record(record_id)

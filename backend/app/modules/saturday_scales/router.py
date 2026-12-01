@@ -1,6 +1,7 @@
 """SaturdayScales Router."""
 
 from datetime import date
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -21,7 +22,7 @@ async def list_saturday_scale(
     date: date | None = Query(None, description="Data do sábado a ser consultado (YYYY-MM-DD)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     service = SaturdayScaleService(db)
     scales = await service.list_saturday_scale(date)
     return success_response(data=scales)
@@ -32,7 +33,7 @@ async def add_employee_to_scale(
     data: SaturdayScaleCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     service = SaturdayScaleService(db)
     scale = await service.add_employee_to_scale(data, created_by=current_user.id)
     await db.commit()
@@ -45,7 +46,7 @@ async def update_action(
     data: SaturdayScaleUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     service = SaturdayScaleService(db)
     scale = await service.update_action(scale_id, data)
     await db.commit()
@@ -57,7 +58,7 @@ async def remove_employee_from_scale(
     scale_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     service = SaturdayScaleService(db)
     await service.remove_employee_from_scale(scale_id)
     await db.commit()

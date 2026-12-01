@@ -3,14 +3,16 @@ Units Repository — Acesso a dados de unidades.
 =================================================
 """
 
+from typing import Any
 from uuid import UUID
-from sqlalchemy import select, func
-from sqlalchemy.orm import aliased
+
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.database.repository import BaseRepository
-from app.modules.units.model import Unit
 from app.modules.employees.model import Employee
+from app.modules.units.model import Unit
 
 
 class UnitRepository(BaseRepository[Unit]):
@@ -25,26 +27,26 @@ class UnitRepository(BaseRepository[Unit]):
         result = await self.db.execute(query)
         return result.scalar_one_or_none()
 
-    async def get_with_employee_count(self) -> list[dict]:
+    async def get_with_employee_count(self) -> list[dict[str, Any]]:
         """
         Lista unidades com contagem de funcionários ativos e nome do gerente.
         """
-        Manager = aliased(Employee)
-        
+        manager = aliased(Employee)
+
         query = (
             select(
                 Unit,
                 func.count(Employee.id).label("employee_count"),
-                Manager.name.label("manager_name")
+                manager.name.label("manager_name")
             )
             .outerjoin(Employee, (Employee.unit_id == Unit.id) & (Employee.status == 'ativo') & (Employee.is_deleted == False))
-            .outerjoin(Manager, Unit.manager_id == Manager.id)
-            .group_by(Unit.id, Manager.name)
+            .outerjoin(manager, Unit.manager_id == manager.id)
+            .group_by(Unit.id, manager.name)
             .order_by(Unit.created_at)
         )
-        
+
         result = await self.db.execute(query)
-        
+
         units_data = []
         for unit, count, manager_name in result.all():
             unit_dict = {
@@ -60,32 +62,32 @@ class UnitRepository(BaseRepository[Unit]):
                 "created_at": unit.created_at,
             }
             units_data.append(unit_dict)
-            
+
         return units_data
 
-    async def get_by_id_with_employee_count(self, unit_id: UUID) -> dict | None:
+    async def get_by_id_with_employee_count(self, unit_id: UUID) -> dict[str, Any] | None:
         """
         Busca uma única unidade com contagem de funcionários ativos e nome do gerente.
         """
-        Manager = aliased(Employee)
-        
+        manager = aliased(Employee)
+
         query = (
             select(
                 Unit,
                 func.count(Employee.id).label("employee_count"),
-                Manager.name.label("manager_name")
+                manager.name.label("manager_name")
             )
             .outerjoin(Employee, (Employee.unit_id == Unit.id) & (Employee.status == 'ativo') & (Employee.is_deleted == False))
-            .outerjoin(Manager, Unit.manager_id == Manager.id)
+            .outerjoin(manager, Unit.manager_id == manager.id)
             .where(Unit.id == unit_id)
-            .group_by(Unit.id, Manager.name)
+            .group_by(Unit.id, manager.name)
         )
-        
+
         result = await self.db.execute(query)
         row = result.first()
         if not row:
             return None
-            
+
         unit, count, manager_name = row
         return {
             "id": unit.id,

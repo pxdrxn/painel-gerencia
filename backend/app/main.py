@@ -14,36 +14,36 @@ Responsabilidades deste arquivo:
 NÃO colocar lógica de negócio aqui.
 """
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.core.config import get_settings
-
-from app.modules.auth.router import router as auth_router
-from app.modules.users.router import router as users_router
-from app.modules.employees.router import router as employees_router
-from app.modules.units.router import router as units_router
-from app.modules.vacations.router import router as vacations_router
-from app.modules.availability.router import router as availability_router
-from app.modules.production.router import router as production_router
-from app.modules.goals.router import router as goals_router
-from app.modules.dashboard.router import router as dashboard_router
-from app.modules.absences.router import router as absences_router
-from app.modules.saturday_scales.router import router as saturday_scales_router
-from app.modules.daily_rates.router import router as daily_rates_router
-
+from app.core.limiter import limiter
+from app.database.session import close_db, init_db
 from app.middleware.error_handler import register_error_handlers
 from app.middleware.security_headers import SecurityHeadersMiddleware
-
-from app.database.session import init_db, close_db
-from app.core.limiter import limiter
-from slowapi.errors import RateLimitExceeded
-from slowapi import _rate_limit_exceeded_handler
+from app.modules.absences.router import router as absences_router
+from app.modules.auth.router import router as auth_router
+from app.modules.availability.router import router as availability_router
+from app.modules.daily_rates.router import router as daily_rates_router
+from app.modules.dashboard.router import router as dashboard_router
+from app.modules.employees.router import router as employees_router
+from app.modules.goals.router import router as goals_router
+from app.modules.production.router import router as production_router
+from app.modules.saturday_scales.router import router as saturday_scales_router
+from app.modules.units.router import router as units_router
+from app.modules.users.router import router as users_router
+from app.modules.vacations.router import router as vacations_router
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Gerenciador de ciclo de vida (startup e shutdown)."""
     # Executado ao iniciar a aplicação
     await init_db()
@@ -80,7 +80,7 @@ def create_app() -> FastAPI:
 
     # --- Rate Limiter Setup ---
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]  # slowapi tipa o handler com RateLimitExceeded
 
     # --- Routers ---
     app.include_router(auth_router, prefix="/api/auth", tags=["Auth"])
@@ -97,7 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(daily_rates_router, prefix="/api/daily-rates", tags=["Daily Rates"])
 
     @app.get("/api/health", tags=["Health"])
-    async def health_check() -> dict:
+    async def health_check() -> dict[str, Any]:
         """Endpoint de health check para o Render."""
         return {"status": "healthy", "version": settings.APP_VERSION}
 

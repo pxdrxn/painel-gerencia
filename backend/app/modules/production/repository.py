@@ -3,24 +3,14 @@ Production Repository — Acesso a dados de produção.
 ======================================================
 """
 
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.repository import BaseRepository
 from app.modules.production.model import MonthlyProduction
-
-
-class ProductionRepository(BaseRepository[MonthlyProduction]):
-    """Repository de produção mensal."""
-
-    def __init__(self, db: AsyncSession) -> None:
-        super().__init__(MonthlyProduction, db)
-
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, or_, and_
-
-from app.database.repository import BaseRepository
-from app.modules.production.model import MonthlyProduction
-from app.modules.employees.model import Employee
 from app.modules.units.model import Unit
 
 
@@ -30,7 +20,7 @@ class ProductionRepository(BaseRepository[MonthlyProduction]):
     def __init__(self, db: AsyncSession) -> None:
         super().__init__(MonthlyProduction, db)
 
-    async def get_by_unit_month(self, unit_id, year, month) -> MonthlyProduction | None:
+    async def get_by_unit_month(self, unit_id: UUID, year: int, month: int) -> MonthlyProduction | None:
         query = select(MonthlyProduction).where(
             MonthlyProduction.unit_id == unit_id,
             MonthlyProduction.year == year,
@@ -39,7 +29,7 @@ class ProductionRepository(BaseRepository[MonthlyProduction]):
         result = await self.db.execute(query)
         return result.scalars().first()
 
-    async def get_monthly_total(self, year, month) -> float:
+    async def get_monthly_total(self, year: int, month: int) -> float:
         query = select(func.sum(MonthlyProduction.quantity)).where(
             MonthlyProduction.year == year,
             MonthlyProduction.month == month
@@ -47,7 +37,7 @@ class ProductionRepository(BaseRepository[MonthlyProduction]):
         result = await self.db.execute(query)
         return float(result.scalar() or 0.0)
 
-    async def get_unit_count_in_month(self, year, month) -> int:
+    async def get_unit_count_in_month(self, year: int, month: int) -> int:
         query = select(func.count(MonthlyProduction.id)).where(
             MonthlyProduction.year == year,
             MonthlyProduction.month == month,
@@ -56,7 +46,7 @@ class ProductionRepository(BaseRepository[MonthlyProduction]):
         result = await self.db.execute(query)
         return result.scalar() or 0
 
-    async def get_ranking(self, year, month, limit=10) -> list[dict]:
+    async def get_ranking(self, year: int, month: int, limit: int = 10) -> list[dict[str, Any]]:
         query = (
             select(
                 MonthlyProduction.unit_id,
@@ -73,7 +63,7 @@ class ProductionRepository(BaseRepository[MonthlyProduction]):
             .limit(limit)
         )
         result = await self.db.execute(query)
-        
+
         ranking = []
         for i, row in enumerate(result.all(), start=1):
             ranking.append({
@@ -85,7 +75,7 @@ class ProductionRepository(BaseRepository[MonthlyProduction]):
             })
         return ranking
 
-    async def get_monthly_totals_range(self, start_year, start_month, end_year, end_month) -> list[dict]:
+    async def get_monthly_totals_range(self, start_year: int, start_month: int, end_year: int, end_month: int) -> list[dict[str, Any]]:
         query = (
             select(
                 MonthlyProduction.year,

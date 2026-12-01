@@ -3,7 +3,9 @@ Daily Rates Schemas — Modelos Pydantic para validação e serialização.
 """
 
 from datetime import date, datetime
+from typing import Any, Self
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -33,7 +35,7 @@ class DailyRatePreviewRequest(BaseModel):
     custom_overrides: dict[str, float] | None = None  # data YYYY-MM-DD -> factor
 
     @model_validator(mode="after")
-    def validate_period(self):
+    def validate_period(self) -> Self:
         if self.end_date < self.start_date:
             raise ValueError("A data de fim deve ser igual ou posterior à data de início")
         return self
@@ -83,10 +85,10 @@ class DailyRateCreate(BaseModel):
     status: str = "pendente"  # pendente | aprovado | pago | cancelado
     payment_date: date | None = None
     notes: str | None = None
-    details_breakdown: list[dict] = Field(default_factory=list)
+    details_breakdown: list[dict[str, Any]] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def validate_period(self):
+    def validate_period(self) -> Self:
         if self.end_date < self.start_date:
             raise ValueError("A data de término não pode ser anterior à data de início")
         return self
@@ -129,7 +131,7 @@ class DailyRateResponse(BaseModel):
     status: str
     payment_date: date | None = None
     notes: str | None = None
-    details_breakdown: list[dict]
+    details_breakdown: list[dict[str, Any]]
     created_at: datetime
     updated_at: datetime
 

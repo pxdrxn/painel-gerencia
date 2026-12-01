@@ -12,23 +12,21 @@ Uso:
 """
 
 import asyncio
+import os
 import random
 import sys
-import os
-import sqlalchemy as sa
 from datetime import date, timedelta
+
+import sqlalchemy as sa
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
 from app.database.session import AsyncSessionLocal
-from app.modules.units.model import Unit
 from app.modules.employees.model import Employee
-from app.modules.vacations.model import Vacation
-from app.modules.production.model import MonthlyProduction
 from app.modules.goals.model import UnitGoal
+from app.modules.production.model import MonthlyProduction
+from app.modules.units.model import Unit
 
 UNITS_DATA = [
     {"name": "S.O.S Matriz Centro", "phone": "(11) 3333-0001", "att": 5, "pam": 2, "ana": 3},
@@ -44,11 +42,11 @@ UNITS_DATA = [
 ]
 
 NAMES = [
-    "Ricardo", "Ana", "João", "Maria", "Pedro", "Lucas", "Julia", "Marcos", 
+    "Ricardo", "Ana", "João", "Maria", "Pedro", "Lucas", "Julia", "Marcos",
     "Fernanda", "Carlos", "Beatriz", "Rafael", "Gabriela", "Felipe", "Mariana"
 ]
 SURNAMES = [
-    "Mendes", "Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", 
+    "Mendes", "Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira",
     "Alves", "Pereira", "Lima", "Gomes", "Costa", "Ribeiro", "Martins", "Carvalho"
 ]
 
@@ -126,7 +124,7 @@ async def seed_db():
             # Atribui gerentes às suas respectivas unidades
             if pos == "gerente":
                 unit.manager_id = emp.id
-        
+
         await db.flush()
 
         print("Populando produção mensal e metas para cada loja...")

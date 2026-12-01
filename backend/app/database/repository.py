@@ -32,6 +32,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import NotFoundException
 from app.database.base import Base
 
 ModelType = TypeVar("ModelType", bound=Base)
@@ -90,7 +91,7 @@ class BaseRepository(Generic[ModelType]):
         if filters:
             for key, value in filters.items():
                 query = query.where(getattr(self.model, key) == value)
-        
+
         query = query.offset(skip).limit(limit)
         result = await self.db.execute(query)
         return list(result.scalars().all())
@@ -107,26 +108,26 @@ class BaseRepository(Generic[ModelType]):
         """
         query = select(self.model)
         count_query = select(func.count()).select_from(self.model)
-        
+
         if filters:
             for key, value in filters.items():
                 query = query.where(getattr(self.model, key) == value)
                 count_query = count_query.where(getattr(self.model, key) == value)
-                
+
         if order_by:
             if order_by.startswith("-"):
                 query = query.order_by(getattr(self.model, order_by[1:]).desc())
             else:
                 query = query.order_by(getattr(self.model, order_by).asc())
-                
+
         # Conta o total
         total = await self.db.scalar(count_query) or 0
-        
+
         # Pagina
         query = query.offset((page - 1) * per_page).limit(per_page)
         result = await self.db.execute(query)
         items = list(result.scalars().all())
-        
+
         return PaginatedResult(items=items, total=total, page=page, per_page=per_page)
 
     async def create(self, data: dict[str, Any]) -> ModelType:
@@ -139,18 +140,21 @@ class BaseRepository(Generic[ModelType]):
         await self.db.refresh(instance)
         return instance
 
-    async def update(self, id: UUID, data: dict[str, Any]) -> ModelType | None:
+    async def update(self, id: UUID, data: dict[str, Any]) -> ModelType:
         """
         Atualiza um registro existente.
+
+        Raises:
+            NotFoundException: se o registro não existir.
         """
         instance = await self.get_by_id(id)
         if not instance:
-            return None
-            
+            raise NotFoundException()
+
         for key, value in data.items():
             if hasattr(instance, key):
                 setattr(instance, key, value)
-                
+
         await self.db.flush()
         await self.db.refresh(instance)
         return instance
@@ -162,7 +166,7 @@ class BaseRepository(Generic[ModelType]):
         instance = await self.get_by_id(id)
         if not instance:
             return False
-            
+
         if hasattr(instance, "is_deleted"):
             instance.is_deleted = True
             if hasattr(instance, "deleted_at"):
@@ -175,7 +179,8 @@ class BaseRepository(Generic[ModelType]):
         """
         Verifica se um registro existe (não deletado).
         """
-        query = select(self.model.id).where(self.model.id == id)
+        model: Any = self.model
+        query = select(model.id).where(model.id == id)
         result = await self.db.execute(query)
         return result.first() is not None
 
@@ -187,5 +192,5 @@ class BaseRepository(Generic[ModelType]):
         if filters:
             for key, value in filters.items():
                 query = query.where(getattr(self.model, key) == value)
-        
+
         return await self.db.scalar(query) or 0

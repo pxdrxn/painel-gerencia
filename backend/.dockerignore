@@ -11,8 +11,6 @@ htmlcov/
 .dockerignore
 tests/
 test_*.py
-test_alembic.py
-test_sa.py
 .venv/
 venv/
 ENV/

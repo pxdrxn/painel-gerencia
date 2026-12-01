@@ -1,6 +1,7 @@
 """SaturdayScales Repository."""
 
 from datetime import date
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -24,7 +25,7 @@ class SaturdayScaleRepository(BaseRepository[SaturdayScale]):
         result = await self.db.execute(query)
         return result.scalars().first()
 
-    async def list_by_date(self, date_val: date) -> list[dict]:
+    async def list_by_date(self, date_val: date) -> list[dict[str, Any]]:
         """
         Lista todas as alocações da escala de sábado para uma determinada data,
         incluindo nome do colaborador, cargo e nome da unidade.
@@ -42,7 +43,7 @@ class SaturdayScaleRepository(BaseRepository[SaturdayScale]):
             .order_by(Employee.name)
         )
         result = await self.db.execute(query)
-        
+
         data = []
         for scale, emp_name, emp_pos, unit_name in result.all():
             data.append({
@@ -57,7 +58,7 @@ class SaturdayScaleRepository(BaseRepository[SaturdayScale]):
             })
         return data
 
-    async def list_all(self) -> list[dict]:
+    async def list_all(self) -> list[dict[str, Any]]:
         """
         Lista todas as alocações da escala de sábado (todas as datas),
         incluindo nome do colaborador, cargo e nome da unidade, ordenados por data desc.
@@ -74,7 +75,7 @@ class SaturdayScaleRepository(BaseRepository[SaturdayScale]):
             .order_by(SaturdayScale.date.desc(), Employee.name.asc())
         )
         result = await self.db.execute(query)
-        
+
         data = []
         for scale, emp_name, emp_pos, unit_name in result.all():
             data.append({

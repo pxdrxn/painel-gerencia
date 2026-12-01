@@ -11,6 +11,8 @@ Uso:
     raise NotFoundException("Funcionário não encontrado")
 """
 
+from typing import Any
+
 
 class AppException(Exception):
     """
@@ -26,7 +28,7 @@ class AppException(Exception):
         self,
         message: str = "Erro interno do servidor",
         status_code: int = 500,
-        detail: dict | None = None,
+        detail: dict[str, Any] | None = None,
     ) -> None:
         self.message = message
         self.status_code = status_code
@@ -80,7 +82,7 @@ class ValidationException(AppException):
     def __init__(
         self,
         message: str = "Dados inválidos",
-        errors: list[dict] | None = None,
+        errors: list[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(message=message, status_code=422, detail={"errors": errors or []})
 

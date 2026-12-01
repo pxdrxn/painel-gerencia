@@ -20,8 +20,8 @@ Dependências:
     - Model AuditLog (em modules/audit ou diretamente aqui)
 """
 
+from typing import Any
 from uuid import UUID
-from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -80,7 +80,7 @@ async def create_audit_log(
     action: str,
     resource_type: str,
     resource_id: UUID | None = None,
-    changes: dict | None = None,
+    changes: dict[str, Any] | None = None,
     ip_address: str | None = None,
 ) -> None:
     """

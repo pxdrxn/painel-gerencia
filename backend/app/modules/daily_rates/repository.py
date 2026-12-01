@@ -3,7 +3,9 @@ Daily Rates Repository — Acesso ao banco de dados para Diárias.
 """
 
 from datetime import date
+from typing import Any
 from uuid import UUID
+
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -16,7 +18,7 @@ class DailyRateRepository:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def create(self, data: dict) -> DailyRate:
+    async def create(self, data: dict[str, Any]) -> DailyRate:
         record = DailyRate(**data)
         self.db.add(record)
         await self.db.flush()
@@ -57,7 +59,7 @@ class DailyRateRepository:
         res = await self.db.execute(stmt)
         return list(res.scalars().all())
 
-    async def update(self, record_id: UUID, data: dict) -> DailyRate:
+    async def update(self, record_id: UUID, data: dict[str, Any]) -> DailyRate:
         record = await self.get_by_id(record_id)
         if not record:
             raise ValueError("Registro de diária não encontrado")

@@ -18,15 +18,15 @@ from uuid import UUID
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.session import get_db
+from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import verify_token
-from app.core.exceptions import UnauthorizedException, ForbiddenException
-from app.modules.users.repository import UserRepository
-from app.modules.users.model import User
+from app.database.session import get_db
 from app.modules.auth.model import RevokedToken
+from app.modules.users.model import User
+from app.modules.users.repository import UserRepository
 
 # OAuth2 scheme para extrair o Bearer token do header
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
@@ -51,16 +51,16 @@ async def get_current_user(
         user_id_str = payload.get("sub")
         if not user_id_str:
             raise UnauthorizedException("Token sem identificação de usuário")
-            
+
         user_id = UUID(user_id_str)
         user = await UserRepository(db).get_by_id(user_id)
-        
+
         if not user or not user.is_active:
             raise UnauthorizedException("Usuário não encontrado ou inativo")
-            
+
         return user
     except ValueError:
-        raise UnauthorizedException("Formato de token inválido")
+        raise UnauthorizedException("Formato de token inválido") from None
 
 
 async def get_current_active_user(

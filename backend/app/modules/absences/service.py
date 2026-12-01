@@ -1,8 +1,10 @@
 """Absences Service."""
+from typing import Any
 from uuid import UUID
-from datetime import date
+
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.exceptions import ConflictException, NotFoundException, BusinessRuleException
+
+from app.core.exceptions import ConflictException, NotFoundException
 from app.modules.absences.model import Absence
 from app.modules.absences.repository import AbsenceRepository
 from app.modules.absences.schemas import AbsenceCreate, AbsenceUpdate
@@ -74,5 +76,5 @@ class AbsenceService:
         await self.db.delete(absence)
         await self.db.flush()
 
-    async def list_absences(self) -> list[dict]:
+    async def list_absences(self) -> list[dict[str, Any]]:
         return await self.repo.get_all_with_employee_name()

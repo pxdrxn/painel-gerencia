@@ -9,14 +9,17 @@ Regras:
     - Não pode deletar o último admin
 """
 
+from typing import Any
 from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BusinessRuleException, ConflictException, NotFoundException
 from app.core.security import hash_password
-from app.core.exceptions import ConflictException, NotFoundException, BusinessRuleException
+from app.database.repository import PaginatedResult
+from app.modules.users.model import User
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import UserCreate, UserUpdate
-from app.modules.users.model import User
 
 
 class UserService:
@@ -51,7 +54,7 @@ class UserService:
 
         update_data = data.model_dump(exclude_unset=True)
         update_data["updated_by"] = updated_by
-        
+
         return await self.repo.update(user_id, update_data)
 
     async def deactivate_user(self, user_id: UUID, current_user_id: UUID) -> None:
@@ -59,7 +62,7 @@ class UserService:
         user = await self.repo.get_by_id(user_id)
         if not user:
             raise NotFoundException("Usuário não encontrado")
-            
+
         if user_id == current_user_id:
             raise BusinessRuleException("Não é possível desativar o próprio usuário")
 
@@ -70,7 +73,7 @@ class UserService:
 
         await self.repo.update(user_id, {"is_active": False, "updated_by": current_user_id})
 
-    async def list_users(self, page: int = 1, per_page: int = 20, filters: dict | None = None):
+    async def list_users(self, page: int = 1, per_page: int = 20, filters: dict[str, Any] | None = None) -> PaginatedResult[User]:
         """Lista usuários com paginação."""
         return await self.repo.get_paginated(page=page, per_page=per_page, filters=filters, order_by="-created_at")
 

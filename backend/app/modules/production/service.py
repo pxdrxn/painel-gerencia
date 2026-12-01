@@ -9,12 +9,19 @@ Regras:
 """
 
 from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictException, NotFoundException, BusinessRuleException
-from app.modules.production.repository import ProductionRepository
-from app.modules.production.schemas import ProductionCreate, ProductionUpdate, ProductionSummary, ProductionRanking, MonthComparison
+from app.core.exceptions import NotFoundException
 from app.modules.production.model import MonthlyProduction
+from app.modules.production.repository import ProductionRepository
+from app.modules.production.schemas import (
+    MonthComparison,
+    ProductionCreate,
+    ProductionRanking,
+    ProductionSummary,
+    ProductionUpdate,
+)
 
 
 class ProductionService:
@@ -30,7 +37,7 @@ class ProductionService:
             prod = await self.repo.update(existing.id, {"quantity": data.quantity, "observations": data.observations})
         else:
             prod = await self.repo.create(data.model_dump())
-            
+
         # Sync with UnitGoal achieved_value
         from app.modules.goals.repository import GoalRepository
         goal_repo = GoalRepository(self.db)
@@ -45,23 +52,23 @@ class ProductionService:
                 "target_value": 0,
                 "achieved_value": data.quantity
             })
-            
+
         return prod
 
     async def update_production(self, production_id: UUID, data: ProductionUpdate) -> MonthlyProduction:
         prod = await self.repo.get_by_id(production_id)
         if not prod:
             raise NotFoundException("Registro de produção não encontrado")
-            
+
         return await self.repo.update(production_id, data.model_dump(exclude_unset=True))
 
     async def get_monthly_summary(self, year: int, month: int) -> ProductionSummary:
         total = await self.repo.get_monthly_total(year, month)
         unit_count = await self.repo.get_unit_count_in_month(year, month)
-        
+
         avg = total / unit_count if unit_count > 0 else 0.0
         growth = await self.get_growth_percentage(year, month)
-        
+
         return ProductionSummary(
             year=year,
             month=month,
@@ -78,12 +85,12 @@ class ProductionService:
     async def get_comparison(self, year: int, months: list[int]) -> list[MonthComparison]:
         if not months:
             return []
-            
+
         start_month = min(months)
         end_month = max(months)
-        
+
         totals = await self.repo.get_monthly_totals_range(year, start_month, year, end_month)
-        
+
         results = []
         for i, t in enumerate(totals):
             growth = None
@@ -93,7 +100,7 @@ class ProductionService:
                     growth = round(((t["total"] - prev_total) / prev_total) * 100, 2)
                 elif t["total"] > 0:
                     growth = 100.0
-                    
+
             if t["month"] in months:
                 results.append(MonthComparison(
                     year=t["year"],
@@ -101,21 +108,21 @@ class ProductionService:
                     total=t["total"],
                     growth_pct=growth
                 ))
-                
+
         return results
 
     async def get_growth_percentage(self, year: int, month: int) -> float | None:
         curr_total = await self.repo.get_monthly_total(year, month)
-        
+
         prev_month = month - 1
         prev_year = year
         if prev_month == 0:
             prev_month = 12
             prev_year -= 1
-            
+
         prev_total = await self.repo.get_monthly_total(prev_year, prev_month)
-        
+
         if prev_total == 0:
             return 100.0 if curr_total > 0 else None
-            
+
         return round(((curr_total - prev_total) / prev_total) * 100, 2)

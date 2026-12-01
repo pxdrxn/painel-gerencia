@@ -10,15 +10,16 @@ Regras:
     - Funcionário inativo não pode ter férias agendadas
 """
 
+from typing import Any
 from uuid import UUID
-from datetime import date
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictException, NotFoundException, BusinessRuleException
-from app.modules.vacations.repository import VacationRepository
+from app.core.exceptions import BusinessRuleException, ConflictException, NotFoundException
 from app.modules.employees.repository import EmployeeRepository
-from app.modules.vacations.schemas import VacationCreate, VacationUpdate
 from app.modules.vacations.model import Vacation
+from app.modules.vacations.repository import VacationRepository
+from app.modules.vacations.schemas import VacationCreate, VacationUpdate
 
 
 class VacationService:
@@ -48,10 +49,10 @@ class VacationService:
         vacation = await self.repo.get_by_id(vacation_id)
         if not vacation:
             raise NotFoundException("Férias não encontradas")
-            
+
         start = data.start_date or vacation.start_date
         end = data.end_date or vacation.end_date
-        
+
         if end <= start:
              raise BusinessRuleException("A data de retorno deve ser posterior à data de saída")
 
@@ -68,9 +69,7 @@ class VacationService:
         if old_status != new_status:
             if new_status == "em_andamento":
                 await self.employee_repo.update(vacation.employee_id, {"status": "ferias"})
-            elif old_status in ("em_andamento", "ferias") and new_status in ("concluida", "cancelada", "pausada"):
-                await self.employee_repo.update(vacation.employee_id, {"status": "ativo"})
-            elif old_status == "pausada" and new_status in ("concluida", "cancelada"):
+            elif old_status in ("em_andamento", "ferias") and new_status in ("concluida", "cancelada", "pausada") or old_status == "pausada" and new_status in ("concluida", "cancelada"):
                 await self.employee_repo.update(vacation.employee_id, {"status": "ativo"})
 
         return updated
@@ -80,10 +79,10 @@ class VacationService:
         vacation = await self.repo.get_by_id(vacation_id)
         if not vacation:
             raise NotFoundException("Férias não encontradas")
-            
+
         if vacation.status == "em_andamento":
             await self.employee_repo.update(vacation.employee_id, {"status": "ativo"})
-            
+
         await self.db.delete(vacation)
         await self.db.flush()
 
@@ -92,10 +91,10 @@ class VacationService:
         vacation = await self.repo.get_by_id(vacation_id)
         if not vacation:
             raise NotFoundException("Férias não encontradas")
-            
+
         if vacation.status == "concluida":
             return vacation
-            
+
         vacation = await self.repo.update(vacation_id, {"status": "concluida"})
         await self.employee_repo.update(vacation.employee_id, {"status": "ativo"})
         return vacation
@@ -105,13 +104,13 @@ class VacationService:
         vacation = await self.repo.get_by_id(vacation_id)
         if not vacation:
             raise NotFoundException("Férias não encontradas")
-            
+
         if vacation.status == "em_andamento":
             await self.employee_repo.update(vacation.employee_id, {"status": "ativo"})
-            
+
         return await self.repo.update(vacation_id, {"status": "cancelada"})
 
-    async def list_calendar(self, status: str | None = None) -> list[dict]:
+    async def list_calendar(self, status: str | None = None) -> list[dict[str, Any]]:
         """Lista calendário de férias."""
         return await self.repo.get_vacations_with_employee(status)
 
@@ -121,7 +120,7 @@ class VacationService:
         for vac in starting:
             await self.repo.update(vac.id, {"status": "em_andamento"})
             await self.employee_repo.update(vac.employee_id, {"status": "ferias"})
-            
+
         ending = await self.repo.get_ending_today()
         for vac in ending:
             await self.repo.update(vac.id, {"status": "concluida"})

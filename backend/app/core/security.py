@@ -11,11 +11,12 @@ Uso:
     from app.core.security import create_access_token, verify_password
 """
 
-from datetime import datetime, timedelta, timezone
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import bcrypt
 from jose import JWTError, jwt
+
 from app.core.config import get_settings
 from app.core.exceptions import UnauthorizedException
 
@@ -62,7 +63,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # --- JWT Tokens ---
 
 def create_access_token(
-    data: dict,
+    data: dict[str, Any],
     expires_delta: timedelta | None = None,
 ) -> str:
     """
@@ -82,12 +83,12 @@ def create_access_token(
         Token JWT encoded.
     """
     to_encode = data.copy()
-    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_utc = datetime.now(UTC).replace(tzinfo=None)
     if expires_delta:
         expire = now_utc + expires_delta
     else:
         expire = now_utc + timedelta(minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
-    
+
     to_encode.update({
         "exp": expire,
         "type": "access"
@@ -97,7 +98,7 @@ def create_access_token(
 
 
 def create_refresh_token(
-    data: dict,
+    data: dict[str, Any],
     expires_delta: timedelta | None = None,
 ) -> str:
     """
@@ -116,12 +117,12 @@ def create_refresh_token(
         Refresh token JWT encoded.
     """
     to_encode = data.copy()
-    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_utc = datetime.now(UTC).replace(tzinfo=None)
     if expires_delta:
         expire = now_utc + expires_delta
     else:
         expire = now_utc + timedelta(days=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS)
-        
+
     to_encode.update({
         "exp": expire,
         "type": "refresh"
@@ -130,7 +131,7 @@ def create_refresh_token(
     return encoded_jwt
 
 
-def verify_token(token: str, expected_type: str | None = None) -> dict:
+def verify_token(token: str, expected_type: str | None = None) -> dict[str, Any]:
     """
     Decodifica e valida um token JWT.
 
@@ -146,11 +147,11 @@ def verify_token(token: str, expected_type: str | None = None) -> dict:
     """
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
-        
+
         # Validar tipo de token
         if expected_type and payload.get("type") != expected_type:
             raise UnauthorizedException("Tipo de token inválido")
-            
+
         return payload
     except JWTError:
-        raise UnauthorizedException("Token inválido ou expirado")
+        raise UnauthorizedException("Token inválido ou expirado") from None

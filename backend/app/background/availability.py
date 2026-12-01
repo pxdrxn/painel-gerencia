@@ -22,8 +22,9 @@ Uso nos services:
             )
 """
 
-from uuid import UUID
 import logging
+from uuid import UUID
+
 from app.database.session import AsyncSessionLocal
 from app.modules.availability.service import AvailabilityService
 

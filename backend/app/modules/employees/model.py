@@ -29,12 +29,13 @@ Relationships:
 
 import uuid
 from datetime import date
+from typing import Any
 
-from sqlalchemy import Date, ForeignKey, Integer, JSON, String, Text, Numeric
+from sqlalchemy import JSON, Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.database.base import Base, TimestampMixin, SoftDeleteMixin, AuditMixin
+from app.database.base import AuditMixin, Base, SoftDeleteMixin, TimestampMixin
 
 
 class Employee(Base, TimestampMixin, SoftDeleteMixin, AuditMixin):
@@ -84,7 +85,7 @@ class Employee(Base, TimestampMixin, SoftDeleteMixin, AuditMixin):
     medical_leaves: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0
     )  # Quantidade de atestados médicos
-    available_unit_ids: Mapped[list] = mapped_column(
+    available_unit_ids: Mapped[list[Any]] = mapped_column(
         JSON, nullable=False, default=list
     )  # IDs das unidades onde o funcionário tem disponibilidade
     cnpj: Mapped[str | None] = mapped_column(

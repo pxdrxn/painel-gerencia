@@ -16,10 +16,14 @@ Uso nos routers:
     async def list_employees(...): ...
 """
 
+from collections.abc import Callable, Coroutine
 from enum import Enum
+from typing import Any
+
 from fastapi import Depends
-from app.modules.auth.dependencies import get_current_user
+
 from app.core.exceptions import ForbiddenException
+from app.modules.auth.dependencies import get_current_user
 from app.modules.users.model import User
 
 
@@ -103,7 +107,7 @@ ROLE_PERMISSIONS: dict[Role, set[Permission]] = {
 }
 
 
-def require_role(role: Role):
+def require_role(role: Role) -> Callable[..., Coroutine[Any, Any, User]]:
     """
     Dependency que exige uma role específica (respeitando a hierarquia: admin > supervisor > operacional).
 
@@ -128,21 +132,21 @@ def require_role(role: Role):
     async def _guard(current_user: User = Depends(get_current_user)) -> User:
         user_role_val = current_user.role
         required_role_val = role.value
-        
+
         # Se a role do usuário não está na hierarquia (ex: desconhecida), nega
         if user_role_val not in role_hierarchy:
             raise ForbiddenException("Perfil com permissão inválida")
-            
+
         # Compara privilégios na hierarquia
         if role_hierarchy[user_role_val] < role_hierarchy[required_role_val]:
             raise ForbiddenException("Acesso negado: permissão insuficiente para este perfil")
-            
+
         return current_user
-        
+
     return _guard
 
 
-def require_roles(roles: list[Role]):
+def require_roles(roles: list[Role]) -> Callable[..., Coroutine[Any, Any, User]]:
     """
     Dependency que exige uma das roles listadas (ou Admin).
 
@@ -158,11 +162,11 @@ def require_roles(roles: list[Role]):
         if current_user.role == Role.ADMIN.value or current_user.role in allowed_roles_vals:
             return current_user
         raise ForbiddenException("Acesso negado: perfil não autorizado para esta operação")
-        
+
     return _guard
 
 
-def require_permission(permission: Permission):
+def require_permission(permission: Permission) -> Callable[..., Coroutine[Any, Any, User]]:
     """
     Dependency que exige uma permissão granular.
 
@@ -178,12 +182,12 @@ def require_permission(permission: Permission):
         try:
             user_role = Role(current_user.role)
         except ValueError:
-            raise ForbiddenException("Acesso negado: perfil de usuário não reconhecido")
-            
+            raise ForbiddenException("Acesso negado: perfil de usuário não reconhecido") from None
+
         permissions = ROLE_PERMISSIONS.get(user_role, set())
         if permission not in permissions:
             raise ForbiddenException(f"Acesso negado: sem permissão para '{permission.value}'")
-            
+
         return current_user
-        
+
     return _guard

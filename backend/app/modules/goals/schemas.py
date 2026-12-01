@@ -1,8 +1,10 @@
 """Goals Schemas."""
-from decimal import Decimal
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
+
 from pydantic import BaseModel, field_validator
+
 
 class GoalCreate(BaseModel):
     unit_id: UUID

@@ -9,21 +9,23 @@ Endpoints:
     DELETE /api/units/{id}     → Soft delete (Admin)
 """
 
+from typing import Any
 from uuid import UUID
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.session import get_db
-from app.core.responses import success_response, ApiResponse
-from app.modules.auth.dependencies import get_current_active_user
-from app.modules.users.model import User
 from app.core.exceptions import ForbiddenException
-from app.modules.units.schemas import UnitCreate, UnitUpdate, UnitResponse, UnitListResponse
+from app.core.responses import ApiResponse, success_response
+from app.database.session import get_db
+from app.modules.auth.dependencies import get_current_active_user
+from app.modules.units.schemas import UnitCreate, UnitListResponse, UnitResponse, UnitUpdate
 from app.modules.units.service import UnitService
+from app.modules.users.model import User
 
 router = APIRouter()
 
-def require_admin(current_user: User = Depends(get_current_active_user)):
+def require_admin(current_user: User = Depends(get_current_active_user)) -> User:
     """Apenas admin pode gerenciar unidades."""
     if current_user.role != "admin":
         raise ForbiddenException("Apenas administradores podem gerenciar unidades")
@@ -33,7 +35,7 @@ def require_admin(current_user: User = Depends(get_current_active_user)):
 async def list_units(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     """Lista todas as unidades com status operacional."""
     service = UnitService(db)
     units = await service.list_units_with_stats()
@@ -44,7 +46,7 @@ async def get_unit(
     unit_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     """Retorna detalhes da unidade."""
     service = UnitService(db)
     unit = await service.get_unit_with_stats(unit_id)
@@ -55,7 +57,7 @@ async def create_unit(
     data: UnitCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_admin),
-) -> dict:
+) -> dict[str, Any]:
     """Cria unidade."""
     service = UnitService(db)
     unit = await service.create_unit(data)
@@ -67,7 +69,7 @@ async def update_unit(
     data: UnitUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_admin),
-) -> dict:
+) -> dict[str, Any]:
     """Atualiza unidade."""
     service = UnitService(db)
     unit = await service.update_unit(unit_id, data)
@@ -78,7 +80,7 @@ async def delete_unit(
     unit_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_admin),
-) -> dict:
+) -> dict[str, Any]:
     """Deleta unidade."""
     service = UnitService(db)
     await service.delete_unit(unit_id)

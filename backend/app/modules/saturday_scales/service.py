@@ -1,6 +1,7 @@
 """SaturdayScales Service."""
 
 from datetime import date
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,7 +56,7 @@ class SaturdayScaleService:
         await self.db.delete(scale)
         await self.db.flush()
 
-    async def list_saturday_scale(self, date_val: date | None) -> list[dict]:
+    async def list_saturday_scale(self, date_val: date | None) -> list[dict[str, Any]]:
         """Lista os funcionários escalados no sábado informado ou todos se None."""
         if date_val:
             if date_val.weekday() != 5:

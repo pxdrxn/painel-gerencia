@@ -10,14 +10,21 @@ Orquestra:
 Não contém lógica HTTP (isso fica no router).
 """
 
-from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from datetime import UTC, datetime
+from typing import Any
 
-from app.core.security import create_access_token, create_refresh_token, verify_password, verify_token
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.exceptions import UnauthorizedException
-from app.modules.users.repository import UserRepository
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    verify_password,
+    verify_token,
+)
 from app.modules.auth.model import RevokedToken
+from app.modules.users.repository import UserRepository
 
 
 class AuthService:
@@ -29,7 +36,7 @@ class AuthService:
         self.db = db
         self.user_repo = UserRepository(db)
 
-    async def authenticate(self, email: str, password: str) -> dict:
+    async def authenticate(self, email: str, password: str) -> dict[str, Any]:
         """
         Autentica o usuário por email e senha.
         """
@@ -47,7 +54,7 @@ class AuthService:
             data={"sub": str(user.id)}
         )
 
-        user.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
+        user.last_login = datetime.now(UTC).replace(tzinfo=None)
         await self.db.commit()
 
         return {
@@ -56,12 +63,12 @@ class AuthService:
             "token_type": "bearer"
         }
 
-    async def refresh_access_token(self, refresh_token: str) -> dict:
+    async def refresh_access_token(self, refresh_token: str) -> dict[str, Any]:
         """
         Renova o access token usando um refresh token válido (com rotação do refresh token).
         """
         from uuid import UUID
-        
+
         # 1. Verificar se o refresh token foi revogado
         query = select(RevokedToken).where(RevokedToken.token == refresh_token)
         result = await self.db.execute(query)
@@ -91,9 +98,9 @@ class AuthService:
         # 4. Blacklist o refresh token antigo para evitar reuso
         try:
             exp_timestamp = payload.get("exp")
-            expires_at = datetime.fromtimestamp(exp_timestamp, tz=timezone.utc).replace(tzinfo=None) if exp_timestamp else datetime.now(timezone.utc).replace(tzinfo=None)
+            expires_at = datetime.fromtimestamp(exp_timestamp, tz=UTC).replace(tzinfo=None) if exp_timestamp else datetime.now(UTC).replace(tzinfo=None)
         except Exception:
-            expires_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            expires_at = datetime.now(UTC).replace(tzinfo=None)
 
         revoked = RevokedToken(token=refresh_token, expires_at=expires_at)
         self.db.add(revoked)

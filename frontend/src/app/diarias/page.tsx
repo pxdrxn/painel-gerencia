@@ -179,10 +179,15 @@ export default function DailyRatesPage() {
     }
   };
 
+  // Ref para sempre chamar a versão mais recente de handleCalculate sem
+  // incluí-la nas dependências (ela é recriada a cada render).
+  const handleCalculateRef = useRef(handleCalculate);
+  handleCalculateRef.current = handleCalculate;
+
   // Trigger calculate when main params change (if employee is selected)
   useEffect(() => {
     if (selectedEmployeeId && startDate && endDate) {
-      handleCalculate();
+      handleCalculateRef.current();
     }
   }, [
     selectedEmployeeId, 

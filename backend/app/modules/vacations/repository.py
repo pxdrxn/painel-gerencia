@@ -4,24 +4,15 @@ Vacations Repository — Acesso a dados de férias.
 """
 
 from datetime import date
+from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.repository import BaseRepository
-from app.modules.vacations.model import Vacation
-
-
-from datetime import date
-from uuid import UUID
-
-from sqlalchemy import select, or_, not_, func
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
-
-from app.database.repository import BaseRepository
-from app.modules.vacations.model import Vacation
 from app.modules.employees.model import Employee
+from app.modules.vacations.model import Vacation
 
 
 class VacationRepository(BaseRepository[Vacation]):
@@ -47,7 +38,7 @@ class VacationRepository(BaseRepository[Vacation]):
         )
         if exclude_id:
             query = query.where(Vacation.id != exclude_id)
-            
+
         result = await self.db.execute(query)
         return result.scalars().first() is not None
 
@@ -82,13 +73,13 @@ class VacationRepository(BaseRepository[Vacation]):
         from dateutil.relativedelta import relativedelta
         today = date.today()
         limit_date = today + relativedelta(days=days)
-        
+
         query = select(Vacation).where(
             Vacation.start_date >= today,
             Vacation.start_date <= limit_date,
             Vacation.status == "agendada"
         ).order_by(Vacation.start_date)
-        
+
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
@@ -97,8 +88,8 @@ class VacationRepository(BaseRepository[Vacation]):
         query = select(func.count()).select_from(Vacation).where(Vacation.status == "em_andamento")
         result = await self.db.execute(query)
         return result.scalar() or 0
-        
-    async def get_vacations_with_employee(self, status: str | None = None) -> list[dict]:
+
+    async def get_vacations_with_employee(self, status: str | None = None) -> list[dict[str, Any]]:
         """Retorna as férias com o nome e data de contratação do funcionário"""
         query = (
             select(
@@ -108,14 +99,14 @@ class VacationRepository(BaseRepository[Vacation]):
             )
             .join(Employee, Vacation.employee_id == Employee.id)
         )
-        
+
         if status:
             query = query.where(Vacation.status == status)
-            
+
         query = query.order_by(Vacation.start_date)
-        
+
         result = await self.db.execute(query)
-        
+
         data = []
         for vac, emp_name, emp_hire in result.all():
             data.append({

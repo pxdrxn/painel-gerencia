@@ -21,6 +21,7 @@ Uso:
 """
 
 from typing import Any
+
 from pydantic import BaseModel
 
 
@@ -43,7 +44,7 @@ class ApiResponse(BaseModel):
 def success_response(
     data: Any = None,
     message: str = "Operação realizada com sucesso",
-) -> dict:
+) -> dict[str, Any]:
     """
     Cria uma resposta de sucesso.
 
@@ -62,12 +63,12 @@ def success_response(
 
 
 def paginated_response(
-    data: list,
+    data: list[Any],
     total: int,
     page: int,
     per_page: int,
     message: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """
     Cria uma resposta paginada.
 
@@ -98,7 +99,7 @@ def paginated_response(
 def error_response(
     message: str = "Erro interno",
     detail: Any = None,
-) -> dict:
+) -> dict[str, Any]:
     """
     Cria uma resposta de erro.
 

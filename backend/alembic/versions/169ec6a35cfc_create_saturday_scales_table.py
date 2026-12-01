@@ -4,17 +4,17 @@ Revision ID: 169ec6a35cfc
 Revises: bc9b0175f3db
 Create Date: 2026-05-29 14:12:18.074118
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = '169ec6a35cfc'
-down_revision: Union[str, None] = 'bc9b0175f3db'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = 'bc9b0175f3db'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

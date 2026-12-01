@@ -5,6 +5,7 @@ Conforme layout do PDF: Calendário de Férias.
 """
 
 from datetime import date, datetime
+from typing import Self
 from uuid import UUID
 
 from pydantic import BaseModel, model_validator
@@ -19,7 +20,7 @@ class VacationCreate(BaseModel):
     pause_date: date | None = None
 
     @model_validator(mode="after")
-    def validate_dates(self):
+    def validate_dates(self) -> Self:
         """Garante que end_date > start_date."""
         if self.end_date <= self.start_date:
             raise ValueError("Data de retorno deve ser posterior à data de saída")

@@ -1,15 +1,17 @@
 """Goals Router — Metas por unidade."""
-from uuid import UUID
 from datetime import date
+from typing import Any
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.responses import ApiResponse, success_response
 from app.database.session import get_db
-from app.core.responses import success_response, ApiResponse
 from app.modules.auth.dependencies import get_current_active_user, require_manager_role
-from app.modules.users.model import User
-from app.modules.goals.schemas import GoalCreate, GoalUpdate, GoalResponse
+from app.modules.goals.schemas import GoalCreate, GoalUpdate
 from app.modules.goals.service import GoalService
+from app.modules.users.model import User
 
 router = APIRouter()
 
@@ -20,7 +22,7 @@ async def get_goals(
     month: int = Query(default_factory=lambda: date.today().month),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
-) -> dict:
+) -> dict[str, Any]:
     service = GoalService(db)
     goals = await service.get_goals(year, month)
     return success_response(data=goals)
@@ -30,7 +32,7 @@ async def create_goal(
     data: GoalCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_manager_role),
-) -> dict:
+) -> dict[str, Any]:
     service = GoalService(db)
     goal = await service.create_goal(data)
     return success_response(data={"id": str(goal.id)}, message="Meta definida")
@@ -41,7 +43,7 @@ async def update_goal(
     data: GoalUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_manager_role),
-) -> dict:
+) -> dict[str, Any]:
     service = GoalService(db)
     goal = await service.update_goal(goal_id, data)
     return success_response(data={"id": str(goal.id)}, message="Meta atualizada")

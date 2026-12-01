@@ -24,8 +24,8 @@ Dependências:
 from collections.abc import AsyncGenerator
 
 from sqlalchemy import event
-from sqlalchemy.orm import Session, with_loader_criteria
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from app.core.config import get_settings
 from app.database.base import SoftDeleteMixin
@@ -43,9 +43,8 @@ if "postgresql+asyncpg" in db_url:
     import re
     db_url = re.sub(r'[&?]channel_binding=[^&]+', '', db_url)
     db_url = re.sub(r'[&?]sslmode=[^&]+', '', db_url)
-    if "localhost" not in db_url and "127.0.0.1" not in db_url:
-        if "ssl=" not in db_url:
-            db_url += ("&" if "?" in db_url else "?") + "ssl=require"
+    if "localhost" not in db_url and "127.0.0.1" not in db_url and "ssl=" not in db_url:
+        db_url += ("&" if "?" in db_url else "?") + "ssl=require"
 
 engine = create_async_engine(
     db_url,
@@ -66,7 +65,7 @@ AsyncSessionLocal = async_session_factory
 
 
 @event.listens_for(Session, "do_orm_execute")
-def _apply_soft_delete_filter(execute_state):
+def _apply_soft_delete_filter(execute_state: ORMExecuteState) -> None:
     """Filtra automaticamente registros com is_deleted=True."""
     if execute_state.is_select and not execute_state.execution_options.get("include_deleted", False):
         execute_state.statement = execute_state.statement.options(
