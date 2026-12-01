@@ -51,7 +51,7 @@ export default function CnpjPage() {
     setSelectedEmployee(emp);
     setEditField(field);
     setCnpjValue(emp.cnpj || "");
-    setCpfValue(emp.cpf || "");
+    setCpfValue(formatCPFInput(emp.cpf || ""));
     setErrorMsg("");
     setIsModalOpen(true);
   };

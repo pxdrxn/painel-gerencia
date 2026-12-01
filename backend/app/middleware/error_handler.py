@@ -15,14 +15,16 @@ Formato de erro:
     }
 """
 
+import logging
+import traceback
+
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.exceptions import AppException
 
-
-import logging
-import traceback
 
 def register_error_handlers(app: FastAPI) -> None:
     """
@@ -41,6 +43,26 @@ def register_error_handlers(app: FastAPI) -> None:
                 "success": False,
                 "message": exc.message,
                 "detail": exc.detail,
+            },
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        """
+        Handler para erros de validação (422): devolve a primeira mensagem legível.
+        """
+        errors = exc.errors()
+        message = "Dados inválidos"
+        if errors:
+            message = str(errors[0].get("msg", message)).removeprefix("Value error, ")
+        return JSONResponse(
+            status_code=422,
+            content={
+                "success": False,
+                "message": message,
+                "detail": jsonable_encoder(errors),
             },
         )
 

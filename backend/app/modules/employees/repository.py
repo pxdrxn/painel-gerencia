@@ -8,7 +8,7 @@ from datetime import date
 from uuid import UUID
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import select, func, or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.repository import BaseRepository, PaginatedResult
@@ -23,7 +23,8 @@ class EmployeeRepository(BaseRepository[Employee]):
 
     async def get_by_cpf(self, cpf: str) -> Employee | None:
         """Busca funcionário por CPF."""
-        query = select(Employee).where(Employee.cpf == cpf)
+        # Inclui soft-deleted: a constraint UNIQUE do banco também os considera.
+        query = select(Employee).where(Employee.cpf == cpf).execution_options(include_deleted=True)
         result = await self.db.execute(query)
         return result.scalar_one_or_none()
 
@@ -42,20 +43,20 @@ class EmployeeRepository(BaseRepository[Employee]):
                 Employee.cpf.ilike(f"%{query_str}%")
             )
         ).order_by(Employee.name)
-        
+
         count_query = select(func.count()).select_from(Employee).where(
             or_(
                 Employee.name.ilike(f"%{query_str}%"),
                 Employee.cpf.ilike(f"%{query_str}%")
             )
         )
-        
+
         total = await self.db.scalar(count_query) or 0
         query = query.offset((page - 1) * per_page).limit(per_page)
-        
+
         result = await self.db.execute(query)
         items = list(result.scalars().all())
-        
+
         return PaginatedResult(items=items, total=total, page=page, per_page=per_page)
 
     async def get_by_unit(
@@ -70,7 +71,7 @@ class EmployeeRepository(BaseRepository[Employee]):
         if status:
             query = query.where(Employee.status == status)
         query = query.order_by(Employee.name)
-        
+
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
@@ -83,7 +84,7 @@ class EmployeeRepository(BaseRepository[Employee]):
             Employee.status == "ativo",
             Employee.is_deleted == False
         ).group_by(Employee.position)
-        
+
         result = await self.db.execute(query)
         return {pos: count for pos, count in result.all()}
 
@@ -94,10 +95,10 @@ class EmployeeRepository(BaseRepository[Employee]):
         query = select(Employee.status, func.count()).where(
             Employee.is_deleted == False
         ).group_by(Employee.status)
-        
+
         result = await self.db.execute(query)
         counts = {status: count for status, count in result.all()}
-        
+
         for s in ["ativo", "inativo", "ferias", "afastado"]:
             counts.setdefault(s, 0)
         return counts
@@ -109,7 +110,7 @@ class EmployeeRepository(BaseRepository[Employee]):
             Employee.hire_date >= target_date,
             Employee.is_deleted == False
         ).order_by(Employee.hire_date.desc())
-        
+
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
@@ -125,16 +126,16 @@ class EmployeeRepository(BaseRepository[Employee]):
             Employee.status == "ativo",
             Employee.is_deleted == False
         )
-        
+
         today = date.today()
-        
+
         if min_months is not None:
             max_date = today - relativedelta(months=min_months)
             query = query.where(Employee.hire_date <= max_date)
-            
+
         if max_months is not None:
             min_date = today - relativedelta(months=max_months)
             query = query.where(Employee.hire_date > min_date)
-            
+
         result = await self.db.execute(query)
         return list(result.scalars().all())

@@ -9,6 +9,47 @@ from uuid import UUID
 from pydantic import BaseModel, field_validator
 
 
+def _validate_cpf(v: str | None) -> str | None:
+    """
+    Valida o CPF e devolve no formato 000.000.000-00.
+
+    Aceita com ou sem máscara (ex.: "12345678909" ou "123.456.789-09").
+    String vazia vira None (remove o CPF).
+    """
+    if not v or not v.strip():
+        return None
+
+    import re
+
+    v = v.strip()
+    if not re.match(r"^(\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11})$", v):
+        raise ValueError("CPF deve estar no formato 000.000.000-00")
+
+    # Algoritmo de validação de CPF
+    cpf_digits = [int(digit) for digit in v if digit.isdigit()]
+    if len(cpf_digits) != 11 or len(set(cpf_digits)) == 1:
+        raise ValueError("CPF inválido")
+
+    # Primeiro dígito
+    soma1 = sum(cpf_digits[i] * (10 - i) for i in range(9))
+    digito1 = (soma1 * 10) % 11
+    if digito1 == 10:
+        digito1 = 0
+    if digito1 != cpf_digits[9]:
+        raise ValueError("CPF inválido")
+
+    # Segundo dígito
+    soma2 = sum(cpf_digits[i] * (11 - i) for i in range(10))
+    digito2 = (soma2 * 10) % 11
+    if digito2 == 10:
+        digito2 = 0
+    if digito2 != cpf_digits[10]:
+        raise ValueError("CPF inválido")
+
+    d = "".join(str(x) for x in cpf_digits)
+    return f"{d[:3]}.{d[3:6]}.{d[6:9]}-{d[9:]}"
+
+
 class EmployeeCreate(BaseModel):
     """Dados para cadastrar um funcionário."""
     name: str
@@ -34,36 +75,7 @@ class EmployeeCreate(BaseModel):
     @classmethod
     def validate_cpf(cls, v: str | None) -> str | None:
         """Valida formato do CPF (000.000.000-00) e os dígitos verificadores."""
-        if not v:
-            return None
-            
-        import re
-        
-        if not re.match(r"^\d{3}\.\d{3}\.\d{3}-\d{2}$", v):
-            raise ValueError("CPF deve estar no formato 000.000.000-00")
-            
-        # Algoritmo de validação de CPF
-        cpf_digits = [int(digit) for digit in v if digit.isdigit()]
-        if len(cpf_digits) != 11 or len(set(cpf_digits)) == 1:
-            raise ValueError("CPF inválido")
-            
-        # Primeiro dígito
-        soma1 = sum(cpf_digits[i] * (10 - i) for i in range(9))
-        digito1 = (soma1 * 10) % 11
-        if digito1 == 10:
-            digito1 = 0
-        if digito1 != cpf_digits[9]:
-            raise ValueError("CPF inválido")
-            
-        # Segundo dígito
-        soma2 = sum(cpf_digits[i] * (11 - i) for i in range(10))
-        digito2 = (soma2 * 10) % 11
-        if digito2 == 10:
-            digito2 = 0
-        if digito2 != cpf_digits[10]:
-            raise ValueError("CPF inválido")
-            
-        return v
+        return _validate_cpf(v)
 
     @field_validator("position")
     @classmethod
@@ -81,6 +93,7 @@ class EmployeeUpdate(BaseModel):
     phone: str | None = None
     email: str | None = None
     position: str | None = None
+    cpf: str | None = None
     unit_id: UUID | None = None
     start_date: date | None = None
     hire_date: date | None = None
@@ -95,6 +108,11 @@ class EmployeeUpdate(BaseModel):
     rescision_type: str | None = None
     rescision_status: str | None = None
     rescision_notes: str | None = None
+
+    @field_validator("cpf")
+    @classmethod
+    def validate_cpf(cls, v: str | None) -> str | None:
+        return _validate_cpf(v)
 
     @field_validator("position")
     @classmethod
